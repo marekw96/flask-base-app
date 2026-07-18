@@ -100,10 +100,27 @@ def index():
 @main_bp.route('/dashboard')
 @login_required
 def dashboard():
+    # Fetch count of active API tokens
+    token_count = current_user.api_tokens.count()
+    return render_template('dashboard.html', token_count=token_count)
+
+
+@main_bp.route('/dashboard/logins')
+@login_required
+def login_history():
     # Fetch 10 most recent login logs
     logs = LoginLog.query.filter_by(user_id=current_user.id)\
         .order_by(LoginLog.timestamp.desc())\
         .limit(10).all()
+    return render_template('login_history.html', logs=logs)
+
+
+@main_bp.route('/dashboard/tokens')
+@login_required
+def manage_tokens():
+    if not current_user.can_use_tokens:
+        flash("You do not have permission to access API tokens.", "danger")
+        return redirect(url_for('main.dashboard'))
     
     # Fetch user's PAT tokens
     tokens = APIToken.query.filter_by(user_id=current_user.id)\
@@ -112,7 +129,7 @@ def dashboard():
     # Fetch raw token if it was just generated (one-time display)
     new_token_raw = session.pop('new_token', None)
     
-    return render_template('dashboard.html', logs=logs, tokens=tokens, new_token_raw=new_token_raw)
+    return render_template('manage_tokens.html', tokens=tokens, new_token_raw=new_token_raw)
 
 
 @main_bp.route('/tokens/generate', methods=['POST'])
@@ -125,7 +142,7 @@ def generate_token():
     token_name = request.form.get('token_name', '').strip()
     if not token_name:
         flash("Token name is required.", "danger")
-        return redirect(url_for('main.dashboard'))
+        return redirect(url_for('main.manage_tokens'))
     
     raw_token, hashed_token = APIToken.generate_token_pair()
     
@@ -137,10 +154,10 @@ def generate_token():
     db.session.add(new_token)
     db.session.commit()
 
-    # Save to session to show exactly once on dashboard page reload
+    # Save to session to show exactly once on managing page reload
     session['new_token'] = raw_token
     flash(f"Token '{token_name}' generated successfully.", "success")
-    return redirect(url_for('main.dashboard'))
+    return redirect(url_for('main.manage_tokens'))
 
 
 @main_bp.route('/tokens/revoke/<int:token_id>', methods=['POST'])
@@ -150,7 +167,7 @@ def revoke_token(token_id):
     db.session.delete(token)
     db.session.commit()
     flash(f"Token '{token.name}' revoked.", "info")
-    return redirect(url_for('main.dashboard'))
+    return redirect(url_for('main.manage_tokens'))
 
 
 # --- ADMIN BLUEPRINT ROUTES ---

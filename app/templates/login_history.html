@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Login History - FlaskSecure{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="fw-bold mb-0">
+                <i class="fa-solid fa-history text-info me-2"></i>Login History
+            </h2>
+            <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-light btn-sm">
+                <i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard
+            </a>
+        </div>
+
+        <div class="card glass-card p-3">
+            <div class="card-body">
+                <p class="text-secondary small">Displays the last 10 successful login attempts associated with your account.</p>
+                
+                <div class="table-responsive mt-3">
+                    <table class="table table-custom table-hover">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Timestamp (UTC)</th>
+                                <th>IP Address</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if logs %}
+                                {% for log in logs %}
+                                    <tr>
+                                        <td>{{ loop.index }}</td>
+                                        <td>{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                                        <td><code>{{ log.ip_address }}</code></td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-secondary py-4">No login logs recorded yet.</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

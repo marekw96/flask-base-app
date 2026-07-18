@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Manage API Tokens - FlaskSecure{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="fw-bold mb-0">
+                <i class="fa-solid fa-key text-success me-2"></i>Personal Access Tokens
+            </h2>
+            <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-light btn-sm">
+                <i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard
+            </a>
+        </div>
+
+        <div class="card glass-card p-3 mb-4">
+            <div class="card-body">
+                <p class="text-secondary small">Personal Access Tokens allow you to authenticate with the 3rd-party API. Keep them secure.</p>
+
+                <!-- One-time display of new raw token -->
+                {% if new_token_raw %}
+                    <div class="alert alert-success border-success bg-opacity-10 bg-success p-3 mb-4" role="alert">
+                        <h5 class="alert-heading fw-bold"><i class="fa-solid fa-triangle-exclamation"></i> Token Generated Successfully!</h5>
+                        <p class="mb-2">For security reasons, this token will only be displayed <strong>once</strong>. Copy it immediately to a secure location. You will not be able to retrieve it again.</p>
+                        <div class="copy-token-box my-3 d-flex justify-content-between align-items-center">
+                            <span id="rawToken">{{ new_token_raw }}</span>
+                            <button class="btn btn-sm btn-success" onclick="copyToken()">
+                                <i class="fa-solid fa-copy me-1"></i> Copy
+                            </button>
+                        </div>
+                    </div>
+                {% endif %}
+
+                {% if current_user.can_use_tokens %}
+                    <div class="row g-4">
+                        <!-- Create Token Form -->
+                        <div class="col-md-5">
+                            <div class="p-3 border rounded border-secondary bg-opacity-10 bg-dark" style="border-color: rgba(255,255,255,0.08) !important;">
+                                <h5 class="fw-bold mb-3">Generate New Token</h5>
+                                <form action="{{ url_for('main.generate_token') }}" method="POST">
+                                    <div class="mb-3">
+                                        <label for="token_name" class="form-label text-secondary">Token Name</label>
+                                        <input type="text" class="form-control form-control-custom" id="token_name" name="token_name" placeholder="e.g. MobileApp, JenkinsCI" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary-custom w-100">
+                                        <i class="fa-solid fa-plus me-1"></i> Generate Token
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Active Tokens List -->
+                        <div class="col-md-7">
+                            <h5 class="fw-bold mb-3">Active Tokens</h5>
+                            <div class="table-responsive">
+                                <table class="table table-custom table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Created (UTC)</th>
+                                            <th class="text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% if tokens %}
+                                            {% for token in tokens %}
+                                                <tr>
+                                                    <td><strong>{{ token.name }}</strong></td>
+                                                    <td>{{ token.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                                    <td class="text-end">
+                                                        <form action="{{ url_for('main.revoke_token', token_id=token.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to revoke this token? Any script using it will lose access.');" class="d-inline">
+                                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                                <i class="fa-solid fa-trash me-1"></i> Revoke
+                                                            </button>
+                                                        </form>
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        {% else %}
+                                            <tr>
+                                                <td colspan="3" class="text-center text-secondary py-4">No active API tokens found.</td>
+                                            </tr>
+                                        {% endif %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="alert alert-warning border-warning bg-opacity-10 bg-warning p-3 mb-0" role="alert">
+                        <i class="fa-solid fa-circle-info me-2"></i> Token generation and access are currently disabled by the administrator. Contact your administrator to request permissions.
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function copyToken() {
+    var tokenText = document.getElementById("rawToken").innerText;
+    navigator.clipboard.writeText(tokenText).then(function() {
+        alert("Token copied to clipboard!");
+    }, function(err) {
+        console.error("Could not copy token: ", err);
+    });
+}
+</script>
+{% endblock %}
