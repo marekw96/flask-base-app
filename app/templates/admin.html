@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Panel - FlaskSecure{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- User Management Table -->
+    <div class="col-lg-8">
+        <div class="card glass-card p-3">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <i class="fa-solid fa-users text-secondary me-2"></i>
+                    <h4 class="fw-bold mb-0">User Management</h4>
+                </div>
+                <p class="text-secondary small">Review, modify, delete, and control API permissions for all registered accounts.</p>
+                
+                <div class="table-responsive mt-4">
+                    <table class="table table-custom table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Username</th>
+                                <th>Role</th>
+                                <th>PAT Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                                <tr>
+                                    <td>{{ user.id }}</td>
+                                    <td>
+                                        <strong>{{ user.username }}</strong>
+                                        {% if user.id == current_user.id %}
+                                            <span class="badge bg-secondary ms-1">You</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if user.is_admin %}
+                                            <span class="badge bg-danger">Admin</span>
+                                        {% else %}
+                                            <span class="badge bg-primary">Normal User</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if user.can_use_tokens %}
+                                            <span class="badge bg-success"><i class="fa-solid fa-check me-1"></i> Enabled</span>
+                                        {% else %}
+                                            <span class="badge bg-dark text-secondary"><i class="fa-solid fa-ban me-1"></i> Disabled</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        <div class="d-inline-flex gap-2">
+                                            <!-- Toggle PAT Access -->
+                                            <form action="{{ url_for('admin.toggle_tokens', user_id=user.id) }}" method="POST" class="d-inline">
+                                                <button type="submit" class="btn btn-sm btn-outline-info" title="Toggle PAT Access">
+                                                    <i class="fa-solid fa-key"></i>
+                                                </button>
+                                            </form>
+                                            
+                                            <!-- Inline Password Reset Trigger -->
+                                            <button class="btn btn-sm btn-outline-warning" type="button" data-bs-toggle="collapse" data-bs-target="#resetPass-{{ user.id }}" aria-expanded="false" aria-controls="resetPass-{{ user.id }}" title="Reset Password">
+                                                <i class="fa-solid fa-unlock-keyhole"></i>
+                                            </button>
+                                            
+                                            <!-- Delete User (Disabled for Self) -->
+                                            {% if user.id != current_user.id %}
+                                                <form action="{{ url_for('admin.delete_user', user_id=user.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete user \'{{ user.username }}\'? This is permanent.');" class="d-inline">
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete User">
+                                                        <i class="fa-solid fa-trash-can"></i>
+                                                    </button>
+                                                </form>
+                                            {% else %}
+                                                <button class="btn btn-sm btn-outline-secondary" disabled title="Cannot delete yourself">
+                                                    <i class="fa-solid fa-trash-can"></i>
+                                                </button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                <!-- Collapsible Password Reset Section -->
+                                <tr class="collapse-row">
+                                    <td colspan="5" class="p-0 border-0">
+                                        <div class="collapse" id="resetPass-{{ user.id }}">
+                                            <div class="p-3 border rounded border-warning bg-opacity-10 bg-dark my-2 mx-3">
+                                                <h6 class="fw-bold text-warning mb-2"><i class="fa-solid fa-key me-1"></i> Force Password Reset for '{{ user.username }}'</h6>
+                                                <form action="{{ url_for('admin.force_change_password', user_id=user.id) }}" method="POST" class="row g-2 align-items-center">
+                                                    <div class="col-sm-8 col-md-9">
+                                                        <input type="password" name="new_password" class="form-control form-control-custom form-control-sm" placeholder="Enter new password" required autocomplete="new-password">
+                                                    </div>
+                                                    <div class="col-sm-4 col-md-3">
+                                                        <button type="submit" class="btn btn-warning btn-sm w-100">
+                                                            <i class="fa-solid fa-save me-1"></i> Save
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create User Panel -->
+    <div class="col-lg-4">
+        <div class="card glass-card p-3">
+            <div class="card-body">
+                <div class="d-flex align-items-center mb-3">
+                    <i class="fa-solid fa-user-plus text-secondary me-2"></i>
+                    <h4 class="fw-bold mb-0">Create New User</h4>
+                </div>
+                <p class="text-secondary small">Provision a new account with custom access control configurations.</p>
+                
+                <form action="{{ url_for('admin.add_user') }}" method="POST" class="mt-4">
+                    <!-- Username -->
+                    <div class="mb-3">
+                        <label for="username" class="form-label text-secondary">Username</label>
+                        <input type="text" class="form-control form-control-custom" id="username" name="username" placeholder="e.g. jdoe" required autocomplete="username">
+                    </div>
+                    
+                    <!-- Password -->
+                    <div class="mb-3">
+                        <label for="password" class="form-label text-secondary">Initial Password</label>
+                        <input type="password" class="form-control form-control-custom" id="password" name="password" placeholder="Min. 8 characters" required autocomplete="new-password">
+                    </div>
+                    
+                    <!-- Roles & Privileges -->
+                    <div class="mb-3">
+                        <label class="form-label text-secondary d-block">Privileges & Roles</label>
+                        
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input bg-dark border-secondary" type="checkbox" id="is_admin" name="is_admin">
+                            <label class="form-check-label text-secondary" for="is_admin">
+                                Administrator Privilege
+                            </label>
+                        </div>
+                        
+                        <div class="form-check form-switch mb-4">
+                            <input class="form-check-input bg-dark border-secondary" type="checkbox" id="can_use_tokens" name="can_use_tokens" checked>
+                            <label class="form-check-label text-secondary" for="can_use_tokens">
+                                Enable API Access (PAT)
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Submit -->
+                    <button type="submit" class="btn btn-primary-custom w-100 py-2">
+                        <i class="fa-solid fa-plus me-1"></i> Create Account
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
