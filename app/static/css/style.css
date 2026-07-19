@@ -23,12 +23,22 @@ body {
 /* Glassmorphism Cards */
 .glass-card {
     background: var(--card-bg);
+    color: var(--text-primary);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--card-border);
     border-radius: 16px;
     box-shadow: 0 10px 30px 0 rgba(0, 0, 0, 0.25);
     transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.glass-card h1,
+.glass-card h2,
+.glass-card h3,
+.glass-card h4,
+.glass-card h5,
+.glass-card h6 {
+    color: var(--text-primary);
 }
 
 .glass-card:hover {
@@ -91,11 +101,22 @@ body {
 /* Custom Tables */
 .table-custom {
     color: var(--text-primary) !important;
+    --bs-table-color: var(--text-primary) !important;
+    --bs-table-bg: transparent !important;
+    --bs-table-border-color: var(--card-border) !important;
+    --bs-table-hover-color: var(--text-primary) !important;
+    --bs-table-hover-bg: rgba(255, 255, 255, 0.05) !important;
+    --bs-table-striped-color: var(--text-primary) !important;
+    --bs-table-striped-bg: rgba(255, 255, 255, 0.02) !important;
+}
+
+.table-custom th, .table-custom td {
+    background-color: transparent !important;
 }
 
 .table-custom th {
     font-weight: 600;
-    color: var(--text-secondary);
+    color: var(--text-secondary) !important;
     border-bottom: 2px solid var(--card-border) !important;
 }
 
@@ -110,6 +131,8 @@ body {
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--card-border);
+    z-index: 1050;
+    position: relative;
 }
 
 .navbar-brand-custom {
@@ -148,4 +171,30 @@ footer {
     font-family: monospace;
     font-size: 1.1rem;
     color: #34d399;
+}
+
+/* Custom Utilities for contrast/readability */
+.text-secondary {
+    color: var(--text-secondary) !important;
+}
+
+.text-muted {
+    color: var(--text-secondary) !important;
+}
+
+code {
+    color: var(--accent-color) !important;
+    background-color: rgba(56, 189, 248, 0.1) !important;
+    padding: 0.2rem 0.4rem;
+    border-radius: 4px;
+}
+
+/* Dark dropdown items contrast fix */
+.dropdown-menu-dark .dropdown-item.text-danger {
+    color: #ff6b6b !important;
+}
+
+.dropdown-menu-dark .dropdown-item.text-danger:hover {
+    background-color: rgba(244, 63, 94, 0.15) !important;
+    color: #ff8787 !important;
 }
