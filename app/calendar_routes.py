@@ -22,6 +22,7 @@ API Routes (api_calendar_bp):
   GET  /api/calendars                            – calendars for the token owner
   GET  /api/calendars/<id>/events               – events in a date range
 """
+from collections import defaultdict
 from datetime import datetime, date, timedelta
 from flask import (
     Blueprint,
@@ -197,6 +198,26 @@ def view_calendar(calendar_id):
             day_events = [e for e in events if e.start_datetime.date() == d]
             week_days.append({'date': d, 'events': day_events})
 
+    # Build activity summary: group by title, sum occurrences and total minutes
+    summary_map = defaultdict(lambda: {'count': 0, 'total_minutes': 0})
+    for event in events:
+        duration_minutes = int((event.end_datetime - event.start_datetime).total_seconds() // 60)
+        summary_map[event.title]['count'] += 1
+        summary_map[event.title]['total_minutes'] += duration_minutes
+
+    activity_summary = sorted(
+        [
+            {
+                'title': title,
+                'count': data['count'],
+                'total_minutes': data['total_minutes'],
+            }
+            for title, data in summary_map.items()
+        ],
+        key=lambda x: x['total_minutes'],
+        reverse=True,
+    )
+
     return render_template(
         'calendar/view.html',
         cal=cal,
@@ -210,6 +231,7 @@ def view_calendar(calendar_id):
         month_weeks=month_weeks,
         week_days=week_days,
         today=date.today(),
+        activity_summary=activity_summary,
     )
 
 

@@ -16,13 +16,13 @@
             <span class="calendar-dot-lg" style="background:{{ cal.color }};"></span>
             {{ cal.name }}
             {% if cal.is_public %}
-                <span class="badge bg-success small fw-normal">Public</span>
+            <span class="badge bg-success small fw-normal">Public</span>
             {% else %}
-                <span class="badge bg-secondary small fw-normal">Private</span>
+            <span class="badge bg-secondary small fw-normal">Private</span>
             {% endif %}
         </h1>
         {% if cal.description %}
-            <p class="text-secondary mb-0 mt-1 small">{{ cal.description }}</p>
+        <p class="text-secondary mb-0 mt-1 small">{{ cal.description }}</p>
         {% endif %}
     </div>
 
@@ -31,7 +31,7 @@
         <div class="btn-group cal-view-toggle" role="group" aria-label="Calendar view">
             {% for vm in [('day','Day'), ('week','Week'), ('month','Month')] %}
             <a href="{{ url_for('calendar.view_calendar', calendar_id=cal.id, view=vm[0], date=ref.strftime('%Y-%m-%d')) }}"
-               class="btn btn-sm {% if view_mode == vm[0] %}btn-primary-custom{% else %}btn-outline-light{% endif %}">
+                class="btn btn-sm {% if view_mode == vm[0] %}btn-primary-custom{% else %}btn-outline-light{% endif %}">
                 {{ vm[1] }}
             </a>
             {% endfor %}
@@ -40,11 +40,10 @@
         {# ---- Add event ---- #}
         {% if cal.is_editable_by(current_user) %}
         <a href="{{ url_for('calendar.new_event', calendar_id=cal.id, date=ref.strftime('%Y-%m-%d')) }}"
-           class="btn btn-primary-custom btn-sm">
+            class="btn btn-primary-custom btn-sm">
             <i class="fa-solid fa-plus me-1"></i>Add Event
         </a>
-        <a href="{{ url_for('calendar.edit_calendar', calendar_id=cal.id) }}"
-           class="btn btn-outline-light btn-sm">
+        <a href="{{ url_for('calendar.edit_calendar', calendar_id=cal.id) }}" class="btn btn-outline-light btn-sm">
             <i class="fa-solid fa-gear"></i>
         </a>
         {% endif %}
@@ -54,29 +53,29 @@
 {# ---- Navigation bar ---- #}
 <div class="d-flex align-items-center justify-content-between mb-3 cal-nav-bar">
     <a href="{{ url_for('calendar.view_calendar', calendar_id=cal.id, view=view_mode, date=prev_date.strftime('%Y-%m-%d')) }}"
-       class="btn btn-outline-light btn-sm cal-nav-btn">
+        class="btn btn-outline-light btn-sm cal-nav-btn">
         <i class="fa-solid fa-chevron-left"></i>
     </a>
 
     <h5 class="mb-0 fw-bold cal-nav-label">
         {% if view_mode == 'day' %}
-            {{ ref.strftime('%A, %B %-d, %Y') }}
+        {{ ref.strftime('%A, %B %-d, %Y') }}
         {% elif view_mode == 'week' %}
-            {{ start_d.strftime('%b %-d') }} – {{ end_d.strftime('%b %-d, %Y') }}
+        {{ start_d.strftime('%b %-d') }} – {{ end_d.strftime('%b %-d, %Y') }}
         {% else %}
-            {{ ref.strftime('%B %Y') }}
+        {{ ref.strftime('%B %Y') }}
         {% endif %}
     </h5>
 
     <a href="{{ url_for('calendar.view_calendar', calendar_id=cal.id, view=view_mode, date=next_date.strftime('%Y-%m-%d')) }}"
-       class="btn btn-outline-light btn-sm cal-nav-btn">
+        class="btn btn-outline-light btn-sm cal-nav-btn">
         <i class="fa-solid fa-chevron-right"></i>
     </a>
 </div>
 
 {# ================================================================
-   MONTH VIEW
-   ================================================================ #}
+MONTH VIEW
+================================================================ #}
 {% if view_mode == 'month' %}
 <div class="card glass-card cal-grid-card">
     {# Weekday headers #}
@@ -90,15 +89,16 @@
     <div class="cal-month-body">
         {% for week in month_weeks %}
         {% for cell in week %}
-        <div class="cal-day-cell {% if not cell.in_month %}cal-day-muted{% endif %} {% if cell.date == today %}cal-day-today{% endif %}">
+        <div
+            class="cal-day-cell {% if not cell.in_month %}cal-day-muted{% endif %} {% if cell.date == today %}cal-day-today{% endif %}">
             <div class="cal-day-number">
                 <a href="{{ url_for('calendar.view_calendar', calendar_id=cal.id, view='day', date=cell.date.strftime('%Y-%m-%d')) }}"
-                   class="cal-day-number-link {% if cell.date == today %}cal-today-number{% endif %}">
+                    class="cal-day-number-link {% if cell.date == today %}cal-today-number{% endif %}">
                     {{ cell.date.day }}
                 </a>
                 {% if cal.is_editable_by(current_user) %}
                 <a href="{{ url_for('calendar.new_event', calendar_id=cal.id, date=cell.date.strftime('%Y-%m-%d')) }}"
-                   class="cal-add-dot" title="Add event on {{ cell.date.strftime('%b %-d') }}">
+                    class="cal-add-dot" title="Add event on {{ cell.date.strftime('%b %-d') }}">
                     <i class="fa-solid fa-plus"></i>
                 </a>
                 {% endif %}
@@ -106,10 +106,10 @@
             <div class="cal-day-events">
                 {% for event in cell.events[:3] %}
                 <a href="{{ url_for('calendar.event_detail', calendar_id=cal.id, event_id=event.id) }}"
-                   class="cal-event-pill"
-                   style="background: {{ cal.color }}22; border-left:3px solid {{ cal.color }};"
-                   title="{{ event.title }}{% if event.recurrence %} ({{ event.recurrence }}){% endif %}">
-                    {% if event.recurrence %}<i class="fa-solid fa-rotate me-1" style="font-size:0.6rem;"></i>{% endif %}
+                    class="cal-event-pill" style="background: {{ cal.color }}22; border-left:3px solid {{ cal.color }};"
+                    title="{{ event.title }}{% if event.recurrence %} ({{ event.recurrence }}){% endif %}">
+                    {% if event.recurrence %}<i class="fa-solid fa-rotate me-1" style="font-size:0.6rem;"></i>{% endif
+                    %}
                     {{ event.title }}
                 </a>
                 {% endfor %}
@@ -124,8 +124,8 @@
 </div>
 
 {# ================================================================
-   WEEK VIEW
-   ================================================================ #}
+WEEK VIEW
+================================================================ #}
 {% elif view_mode == 'week' %}
 <div class="card glass-card cal-week-card">
     <div class="cal-week-grid">
@@ -134,32 +134,32 @@
             <div class="cal-week-day-header">
                 <div class="cal-week-day-name">{{ day_cell.date.strftime('%a') }}</div>
                 <a href="{{ url_for('calendar.view_calendar', calendar_id=cal.id, view='day', date=day_cell.date.strftime('%Y-%m-%d')) }}"
-                   class="cal-week-day-number {% if day_cell.date == today %}cal-today-number{% endif %}">
+                    class="cal-week-day-number {% if day_cell.date == today %}cal-today-number{% endif %}">
                     {{ day_cell.date.day }}
                 </a>
             </div>
             <div class="cal-week-events">
                 {% if day_cell.events %}
-                    {% for event in day_cell.events %}
-                    <a href="{{ url_for('calendar.event_detail', calendar_id=cal.id, event_id=event.id) }}"
-                       class="cal-week-event"
-                       style="border-left:3px solid {{ cal.color }}; background:{{ cal.color }}18;">
-                        <div class="cal-week-event-title">
-                            {% if event.recurrence %}<i class="fa-solid fa-rotate me-1" style="font-size:0.65rem;"></i>{% endif %}
-                            {{ event.title }}
-                        </div>
-                        <div class="cal-week-event-time text-secondary">
-                            {{ event.start_datetime.strftime('%-H:%M') }}–{{ event.end_datetime.strftime('%-H:%M') }}
-                        </div>
-                    </a>
-                    {% endfor %}
+                {% for event in day_cell.events %}
+                <a href="{{ url_for('calendar.event_detail', calendar_id=cal.id, event_id=event.id) }}"
+                    class="cal-week-event" style="border-left:3px solid {{ cal.color }}; background:{{ cal.color }}18;">
+                    <div class="cal-week-event-title">
+                        {% if event.recurrence %}<i class="fa-solid fa-rotate me-1" style="font-size:0.65rem;"></i>{%
+                        endif %}
+                        {{ event.title }}
+                    </div>
+                    <div class="cal-week-event-time text-secondary">
+                        {{ event.start_datetime.strftime('%-H:%M') }}–{{ event.end_datetime.strftime('%-H:%M') }}
+                    </div>
+                </a>
+                {% endfor %}
                 {% else %}
-                    <div class="cal-week-empty">—</div>
+                <div class="cal-week-empty">—</div>
                 {% endif %}
 
                 {% if cal.is_editable_by(current_user) %}
                 <a href="{{ url_for('calendar.new_event', calendar_id=cal.id, date=day_cell.date.strftime('%Y-%m-%d')) }}"
-                   class="cal-week-add-btn" title="Add event">
+                    class="cal-week-add-btn" title="Add event">
                     <i class="fa-solid fa-plus"></i>
                 </a>
                 {% endif %}
@@ -170,15 +170,15 @@
 </div>
 
 {# ================================================================
-   DAY VIEW
-   ================================================================ #}
+DAY VIEW
+================================================================ #}
 {% else %}
 <div class="card glass-card p-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h4 class="fw-bold mb-0">{{ ref.strftime('%A, %B %-d, %Y') }}</h4>
         {% if cal.is_editable_by(current_user) %}
         <a href="{{ url_for('calendar.new_event', calendar_id=cal.id, date=ref.strftime('%Y-%m-%d')) }}"
-           class="btn btn-primary-custom btn-sm">
+            class="btn btn-primary-custom btn-sm">
             <i class="fa-solid fa-plus me-1"></i>Add Event
         </a>
         {% endif %}
@@ -188,34 +188,33 @@
     <div class="d-flex flex-column gap-3">
         {% for event in events %}
         <a href="{{ url_for('calendar.event_detail', calendar_id=cal.id, event_id=event.id) }}"
-           class="cal-day-event-card text-decoration-none"
-           style="border-left:4px solid {{ cal.color }};">
+            class="cal-day-event-card text-decoration-none" style="border-left:4px solid {{ cal.color }};">
             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
                 <div>
                     <div class="fw-semibold fs-6 mb-1">
                         {% if event.recurrence %}
-                            <i class="fa-solid fa-rotate me-1 text-secondary" style="font-size:0.75rem;"></i>
+                        <i class="fa-solid fa-rotate me-1 text-secondary" style="font-size:0.75rem;"></i>
                         {% endif %}
                         {{ event.title }}
                     </div>
                     {% if event.description %}
-                        <div class="text-secondary small">{{ event.description|truncate(100) }}</div>
+                    <div class="text-secondary small">{{ event.description|truncate(100) }}</div>
                     {% endif %}
                 </div>
                 <div class="text-secondary small text-end text-nowrap">
                     <i class="fa-regular fa-clock me-1"></i>
                     {{ event.start_datetime.strftime('%-H:%M') }} – {{ event.end_datetime.strftime('%-H:%M') }}
                     {% if event.recurrence %}
-                        <br><span class="badge bg-secondary mt-1">{{ event.recurrence }}</span>
+                    <br><span class="badge bg-secondary mt-1">{{ event.recurrence }}</span>
                     {% endif %}
                 </div>
             </div>
             {% if event.participants %}
             <div class="mt-2 d-flex flex-wrap gap-1">
                 {% for p in event.participants %}
-                    <span class="badge" style="background:{{ cal.color }}33; color:var(--text-primary);">
-                        <i class="fa-solid fa-user me-1"></i>{{ p.username }}
-                    </span>
+                <span class="badge" style="background:{{ cal.color }}33; color:var(--text-primary);">
+                    <i class="fa-solid fa-user me-1"></i>{{ p.username }}
+                </span>
                 {% endfor %}
             </div>
             {% endif %}
@@ -228,12 +227,99 @@
         <p class="text-secondary">No events scheduled for this day.</p>
         {% if cal.is_editable_by(current_user) %}
         <a href="{{ url_for('calendar.new_event', calendar_id=cal.id, date=ref.strftime('%Y-%m-%d')) }}"
-           class="btn btn-primary-custom btn-sm">
+            class="btn btn-primary-custom btn-sm">
             <i class="fa-solid fa-plus me-2"></i>Add an Event
         </a>
         {% endif %}
     </div>
     {% endif %}
+</div>
+{% endif %}
+
+
+{# ================================================================
+ACTIVITY SUMMARY TABLE
+================================================================ #}
+{% if activity_summary %}
+<div class="mt-4">
+    <div class="card glass-card p-0 overflow-hidden">
+        <div class="d-flex align-items-center gap-2 px-4 pt-4 pb-3"
+            style="border-bottom: 1px solid rgba(255,255,255,0.08);">
+            <span
+                style="width:10px; height:10px; border-radius:50%; background:{{ cal.color }}; display:inline-block; flex-shrink:0;"></span>
+            <h6 class="fw-bold mb-0">Activity Summary</h6>
+            <span class="badge ms-1" style="background:{{ cal.color }}33; color:var(--text-primary); font-weight:500;">
+                {% if view_mode == 'day' %}
+                {{ ref.strftime('%B %-d, %Y') }}
+                {% elif view_mode == 'week' %}
+                {{ start_d.strftime('%b %-d') }} – {{ end_d.strftime('%b %-d, %Y') }}
+                {% else %}
+                {{ ref.strftime('%B %Y') }}
+                {% endif %}
+            </span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-custom table-hover mb-0 cal-summary-table">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Event Name</th>
+                        <th class="text-center" style="width:110px;">Occurrences</th>
+                        <th class="text-end pe-4" style="width:130px;">Total Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in activity_summary %}
+                    <tr>
+                        <td class="ps-4 fw-medium">
+                            <span class="cal-summary-dot" style="background:{{ cal.color }};"></span>
+                            {{ row.title }}
+                        </td>
+                        <td class="text-center">
+                            <span class="badge rounded-pill"
+                                style="background:{{ cal.color }}22; color:var(--text-primary); border:1px solid {{ cal.color }}55; min-width:36px;">
+                                {{ row.count }}
+                            </span>
+                        </td>
+                        <td class="text-end pe-4 fw-semibold" style="font-variant-numeric: tabular-nums;">
+                            {% set h = row.total_minutes // 60 %}
+                            {% set m = row.total_minutes % 60 %}
+                            {% if h and m %}
+                            {{ h }}h {{ m }}m
+                            {% elif h %}
+                            {{ h }}h
+                            {% else %}
+                            {{ m }}m
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr style="border-top: 1px solid rgba(255,255,255,0.1);">
+                        <td class="ps-4 text-secondary small">
+                            <strong>{{ activity_summary|length }}</strong> distinct event{{ 's' if
+                            activity_summary|length != 1 else '' }}
+                        </td>
+                        <td class="text-center text-secondary small fw-semibold">
+                            {{ events|length }}
+                        </td>
+                        <td class="text-end pe-4 text-secondary small fw-semibold">
+                            {% set total_m = activity_summary | sum(attribute='total_minutes') %}
+                            {% set th = total_m // 60 %}
+                            {% set tm = total_m % 60 %}
+                            {% if th and tm %}
+                            {{ th }}h {{ tm }}m
+                            {% elif th %}
+                            {{ th }}h
+                            {% else %}
+                            {{ tm }}m
+                            {% endif %}
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
 </div>
 {% endif %}
 
