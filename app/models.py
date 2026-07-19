@@ -5,6 +5,44 @@ from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
 from app.extensions import db
 
+# ---------------------------------------------------------------------------
+# Association Tables (many-to-many)
+# ---------------------------------------------------------------------------
+
+# Users that a private calendar has been shared with
+calendar_shares = db.Table(
+    'calendar_shares',
+    db.Column(
+        'calendar_id',
+        db.Integer,
+        db.ForeignKey('calendars.id', ondelete='CASCADE'),
+        primary_key=True,
+    ),
+    db.Column(
+        'user_id',
+        db.Integer,
+        db.ForeignKey('users.id', ondelete='CASCADE'),
+        primary_key=True,
+    ),
+)
+
+# Registered users that are participants of an event
+event_participants = db.Table(
+    'event_participants',
+    db.Column(
+        'event_id',
+        db.Integer,
+        db.ForeignKey('events.id', ondelete='CASCADE'),
+        primary_key=True,
+    ),
+    db.Column(
+        'user_id',
+        db.Integer,
+        db.ForeignKey('users.id', ondelete='CASCADE'),
+        primary_key=True,
+    ),
+)
+
 class User(UserMixin, db.Model):
     __tablename__ = 'users'
 
@@ -17,6 +55,21 @@ class User(UserMixin, db.Model):
     # Relationships
     login_logs = db.relationship('LoginLog', backref='user', cascade='all, delete-orphan', lazy='dynamic')
     api_tokens = db.relationship('APIToken', backref='user', cascade='all, delete-orphan', lazy='dynamic')
+    owned_calendars = db.relationship(
+        'Calendar', backref='owner', cascade='all, delete-orphan', lazy='dynamic'
+    )
+    shared_calendars = db.relationship(
+        'Calendar',
+        secondary=calendar_shares,
+        back_populates='shared_with',
+        lazy='dynamic',
+    )
+    participated_events = db.relationship(
+        'Event',
+        secondary=event_participants,
+        back_populates='participants',
+        lazy='dynamic',
+    )
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -69,3 +122,123 @@ class APIToken(db.Model):
 
     def __repr__(self):
         return f'<APIToken id={self.id} name={self.name} user_id={self.user_id}>'
+
+
+# ---------------------------------------------------------------------------
+# Calendar Models
+# ---------------------------------------------------------------------------
+
+class Calendar(db.Model):
+    """A calendar owned by a user, optionally shared with others."""
+
+    __tablename__ = 'calendars'
+
+    id = db.Column(db.Integer, primary_key=True)
+    owner_id = db.Column(
+        db.Integer, db.ForeignKey('users.id', ondelete='CASCADE'), nullable=False
+    )
+    name = db.Column(db.String(128), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    is_public = db.Column(db.Boolean, default=False, nullable=False)
+    color = db.Column(db.String(7), default='#6366f1', nullable=False)  # Hex colour
+    created_at = db.Column(
+        db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    # Relationships
+    events = db.relationship('Event', backref='calendar', cascade='all, delete-orphan', lazy='dynamic')
+    shared_with = db.relationship(
+        'User',
+        secondary=calendar_shares,
+        back_populates='shared_calendars',
+        lazy='dynamic',
+    )
+
+    def is_accessible_by(self, user):
+        """
+        Return True when *user* may read this calendar.
+        Public calendars are accessible by anyone (user may be None).
+        Private calendars require the viewer to be the owner or an invited user.
+        """
+        if self.is_public:
+            return True
+        if user is None:
+            return False
+        if self.owner_id == user.id:
+            return True
+        return self.shared_with.filter_by(id=user.id).first() is not None
+
+    def is_editable_by(self, user):
+        """Only the owner may mutate the calendar or its events."""
+        return user is not None and self.owner_id == user.id
+
+    def __repr__(self):
+        return f'<Calendar id={self.id} name={self.name!r} owner_id={self.owner_id}>'
+
+
+class RecurrenceFrequency(db.Model):
+    """
+    Lookup table for supported recurrence frequencies.
+    Values: daily, weekly, monthly, yearly.
+    """
+
+    __tablename__ = 'recurrence_frequencies'
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(16), unique=True, nullable=False)  # e.g. 'daily'
+
+    def __repr__(self):
+        return f'<RecurrenceFrequency {self.name}>'
+
+
+class Event(db.Model):
+    """An event belonging to a calendar."""
+
+    __tablename__ = 'events'
+
+    # Supported recurrence frequency names (used for validation)
+    RECURRENCE_CHOICES = ('daily', 'weekly', 'monthly', 'yearly')
+
+    id = db.Column(db.Integer, primary_key=True)
+    calendar_id = db.Column(
+        db.Integer, db.ForeignKey('calendars.id', ondelete='CASCADE'), nullable=False
+    )
+    title = db.Column(db.String(256), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    start_datetime = db.Column(db.DateTime, nullable=False)
+    end_datetime = db.Column(db.DateTime, nullable=False)
+
+    # Recurrence — NULL means a one-off event
+    recurrence = db.Column(
+        db.String(16), nullable=True
+    )  # 'daily' | 'weekly' | 'monthly' | 'yearly' | None
+
+    created_at = db.Column(
+        db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
+    )
+
+    # Many-to-many: registered users that are participants of this event
+    participants = db.relationship(
+        'User',
+        secondary=event_participants,
+        back_populates='participated_events',
+        lazy='select',
+    )
+
+    def to_dict(self):
+        """Serialise to a JSON-friendly dictionary."""
+        return {
+            'id': self.id,
+            'calendar_id': self.calendar_id,
+            'title': self.title,
+            'description': self.description,
+            'start_datetime': self.start_datetime.isoformat(),
+            'end_datetime': self.end_datetime.isoformat(),
+            'recurrence': self.recurrence,
+            'participants': [
+                {'id': u.id, 'username': u.username} for u in self.participants
+            ],
+        }
+
+    def __repr__(self):
+        return f'<Event id={self.id} title={self.title!r} calendar_id={self.calendar_id}>'

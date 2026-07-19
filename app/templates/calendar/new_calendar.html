@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}New Calendar - FlaskSecure{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card glass-card p-4">
+            <div class="card-body">
+                <div class="mb-4">
+                    <a href="{{ url_for('calendar.list_calendars') }}" class="text-secondary small">
+                        <i class="fa-solid fa-arrow-left me-1"></i>Back to Calendars
+                    </a>
+                </div>
+                <h2 class="fw-bold mb-1"><i class="fa-solid fa-calendar-plus me-2" style="color:#6366f1;"></i>New Calendar</h2>
+                <p class="text-secondary mb-4">Set up a new calendar to organise your events.</p>
+
+                <form method="POST" action="{{ url_for('calendar.new_calendar') }}" id="new-calendar-form">
+                    <div class="mb-3">
+                        <label for="cal-name" class="form-label fw-semibold">Name <span class="text-danger">*</span></label>
+                        <input type="text" id="cal-name" name="name" class="form-control form-control-custom"
+                               placeholder="e.g. Work, Personal, Family…" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="cal-desc" class="form-label fw-semibold">Description</label>
+                        <textarea id="cal-desc" name="description" class="form-control form-control-custom"
+                                  rows="3" placeholder="Optional description…"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="cal-color" class="form-label fw-semibold">Colour</label>
+                        <div class="d-flex align-items-center gap-3">
+                            <input type="color" id="cal-color" name="color" value="#6366f1"
+                                   class="form-control form-control-color"
+                                   style="width:60px; height:42px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); background:transparent; cursor:pointer;">
+                            <span class="text-secondary small">Pick a colour to identify this calendar.</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="cal-public" name="is_public">
+                            <label class="form-check-label fw-semibold" for="cal-public">
+                                Public Calendar
+                            </label>
+                        </div>
+                        <small class="text-secondary">Public calendars can be viewed by anyone with the calendar ID via the API.</small>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary-custom flex-fill">
+                            <i class="fa-solid fa-plus me-2"></i>Create Calendar
+                        </button>
+                        <a href="{{ url_for('calendar.list_calendars') }}" class="btn btn-outline-light">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

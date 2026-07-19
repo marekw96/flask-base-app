@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}My Calendars - FlaskSecure{% endblock %}
+
+{% block content %}
+<div class="row mb-4 align-items-center">
+    <div class="col">
+        <h1 class="fw-bold mb-1"><i class="fa-solid fa-calendar-days me-2" style="color:#6366f1;"></i>My Calendars</h1>
+        <p class="text-secondary mb-0">Manage your personal and shared calendars.</p>
+    </div>
+    <div class="col-auto">
+        <a href="{{ url_for('calendar.new_calendar') }}" class="btn btn-primary-custom">
+            <i class="fa-solid fa-plus me-2"></i>New Calendar
+        </a>
+    </div>
+</div>
+
+{% if not owned and not shared %}
+<div class="card glass-card p-5 text-center">
+    <div class="mb-4">
+        <i class="fa-solid fa-calendar-xmark fa-4x" style="color:#6366f1; opacity:0.5;"></i>
+    </div>
+    <h4 class="fw-bold mb-2">No Calendars Yet</h4>
+    <p class="text-secondary mb-4">Create your first calendar to start organising your events.</p>
+    <a href="{{ url_for('calendar.new_calendar') }}" class="btn btn-primary-custom">
+        <i class="fa-solid fa-plus me-2"></i>Create a Calendar
+    </a>
+</div>
+{% else %}
+
+{% if owned %}
+<h5 class="text-uppercase text-secondary fw-bold small mb-3 mt-2">
+    <i class="fa-solid fa-crown me-1"></i> Owned by Me
+</h5>
+<div class="row g-3 mb-5">
+    {% for cal in owned %}
+    <div class="col-md-6 col-xl-4">
+        <div class="card glass-card h-100 calendar-card" style="border-left: 4px solid {{ cal.color }};">
+            <div class="card-body d-flex flex-column p-4">
+                <div class="d-flex align-items-start justify-content-between mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="calendar-dot" style="background:{{ cal.color }};"></span>
+                        <h5 class="fw-bold mb-0">{{ cal.name }}</h5>
+                    </div>
+                    {% if cal.is_public %}
+                        <span class="badge bg-success">Public</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Private</span>
+                    {% endif %}
+                </div>
+                {% if cal.description %}
+                    <p class="text-secondary small mb-3">{{ cal.description }}</p>
+                {% else %}
+                    <p class="text-secondary small mb-3 fst-italic">No description.</p>
+                {% endif %}
+                <div class="text-secondary small mb-3">
+                    <i class="fa-solid fa-calendar-check me-1"></i>
+                    {{ cal.events.count() }} event{{ 's' if cal.events.count() != 1 else '' }}
+                    &nbsp;&bull;&nbsp;
+                    <i class="fa-solid fa-user-group me-1"></i>
+                    {{ cal.shared_with.count() }} shared
+                </div>
+                <div class="mt-auto d-flex gap-2">
+                    <a href="{{ url_for('calendar.view_calendar', calendar_id=cal.id) }}"
+                       class="btn btn-primary-custom btn-sm flex-fill">
+                        <i class="fa-solid fa-eye me-1"></i>View
+                    </a>
+                    <a href="{{ url_for('calendar.edit_calendar', calendar_id=cal.id) }}"
+                       class="btn btn-outline-light btn-sm">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if shared %}
+<h5 class="text-uppercase text-secondary fw-bold small mb-3">
+    <i class="fa-solid fa-share-nodes me-1"></i> Shared with Me
+</h5>
+<div class="row g-3">
+    {% for cal in shared %}
+    <div class="col-md-6 col-xl-4">
+        <div class="card glass-card h-100 calendar-card" style="border-left: 4px solid {{ cal.color }};">
+            <div class="card-body d-flex flex-column p-4">
+                <div class="d-flex align-items-start justify-content-between mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="calendar-dot" style="background:{{ cal.color }};"></span>
+                        <h5 class="fw-bold mb-0">{{ cal.name }}</h5>
+                    </div>
+                    {% if cal.is_public %}
+                        <span class="badge bg-success">Public</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Private</span>
+                    {% endif %}
+                </div>
+                <p class="text-secondary small mb-2">
+                    <i class="fa-solid fa-user me-1"></i>Owner: <strong>{{ cal.owner.username }}</strong>
+                </p>
+                {% if cal.description %}
+                    <p class="text-secondary small mb-3">{{ cal.description }}</p>
+                {% else %}
+                    <p class="text-secondary small mb-3 fst-italic">No description.</p>
+                {% endif %}
+                <div class="mt-auto">
+                    <a href="{{ url_for('calendar.view_calendar', calendar_id=cal.id) }}"
+                       class="btn btn-primary-custom btn-sm w-100">
+                        <i class="fa-solid fa-eye me-1"></i>View Calendar
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Event - {{ cal.name }} - FlaskSecure{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+
+        <div class="mb-3 small text-secondary">
+            <a href="{{ url_for('calendar.list_calendars') }}" class="text-secondary">Calendars</a>
+            <i class="fa-solid fa-chevron-right mx-2" style="font-size:0.65rem;"></i>
+            <a href="{{ url_for('calendar.view_calendar', calendar_id=cal.id) }}" class="text-secondary">{{ cal.name }}</a>
+            <i class="fa-solid fa-chevron-right mx-2" style="font-size:0.65rem;"></i>
+            <a href="{{ url_for('calendar.event_detail', calendar_id=cal.id, event_id=event.id) }}" class="text-secondary">{{ event.title }}</a>
+            <i class="fa-solid fa-chevron-right mx-2" style="font-size:0.65rem;"></i>
+            Edit
+        </div>
+
+        <div class="card glass-card p-4 mb-4">
+            <div class="card-body">
+                <h2 class="fw-bold mb-1">
+                    <i class="fa-solid fa-pen-to-square me-2" style="color:{{ cal.color }};"></i>Edit Event
+                </h2>
+                <p class="text-secondary mb-4">Editing <strong>{{ event.title }}</strong> in <strong>{{ cal.name }}</strong>.</p>
+
+                <form method="POST"
+                      action="{{ url_for('calendar.edit_event', calendar_id=cal.id, event_id=event.id) }}"
+                      id="edit-event-form">
+
+                    <div class="mb-3">
+                        <label for="evt-title" class="form-label fw-semibold">Title <span class="text-danger">*</span></label>
+                        <input type="text" id="evt-title" name="title" class="form-control form-control-custom"
+                               value="{{ event.title }}" required>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            <label for="evt-start" class="form-label fw-semibold">Start <span class="text-danger">*</span></label>
+                            <input type="datetime-local" id="evt-start" name="start_datetime"
+                                   class="form-control form-control-custom"
+                                   value="{{ event.start_datetime.strftime('%Y-%m-%dT%H:%M') }}" required>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="evt-end" class="form-label fw-semibold">End <span class="text-danger">*</span></label>
+                            <input type="datetime-local" id="evt-end" name="end_datetime"
+                                   class="form-control form-control-custom"
+                                   value="{{ event.end_datetime.strftime('%Y-%m-%dT%H:%M') }}" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="evt-recurrence" class="form-label fw-semibold">Recurrence</label>
+                        <select id="evt-recurrence" name="recurrence" class="form-control form-control-custom form-select-custom">
+                            <option value="" {% if not event.recurrence %}selected{% endif %}>None (one-off event)</option>
+                            {% for freq in recurrence_choices %}
+                            <option value="{{ freq }}" {% if event.recurrence == freq %}selected{% endif %}>
+                                {{ freq | capitalize }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="evt-desc" class="form-label fw-semibold">Description</label>
+                        <textarea id="evt-desc" name="description" class="form-control form-control-custom"
+                                  rows="4">{{ event.description or '' }}</textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Participants</label>
+                        <small class="d-block text-secondary mb-2">Select registered users to invite as participants.</small>
+                        {% set current_participant_ids = event.participants | map(attribute='id') | list %}
+                        {% if all_users %}
+                        <div class="participants-list">
+                            {% for u in all_users %}
+                            <label class="participant-checkbox-label" for="part-{{ u.id }}">
+                                <input type="checkbox" id="part-{{ u.id }}" name="participants" value="{{ u.id }}"
+                                       class="participant-checkbox"
+                                       {% if u.id in current_participant_ids %}checked{% endif %}>
+                                <span class="participant-avatar-sm" style="background:{{ cal.color }}44;">
+                                    {{ u.username[0].upper() }}
+                                </span>
+                                <span>{{ u.username }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="text-secondary small">No other registered users available.</p>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary-custom flex-fill">
+                            <i class="fa-solid fa-floppy-disk me-2"></i>Save Changes
+                        </button>
+                        <a href="{{ url_for('calendar.event_detail', calendar_id=cal.id, event_id=event.id) }}"
+                           class="btn btn-outline-light">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="card glass-card p-4 border border-danger" style="border-color:rgba(244,63,94,0.3)!important;">
+            <div class="card-body">
+                <h5 class="fw-bold text-danger mb-2">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i>Danger Zone
+                </h5>
+                <p class="text-secondary small mb-3">Permanently delete this event. This cannot be undone.</p>
+                <form method="POST"
+                      action="{{ url_for('calendar.delete_event', calendar_id=cal.id, event_id=event.id) }}"
+                      onsubmit="return confirm('Permanently delete event \'{{ event.title }}\'?')">
+                    <button type="submit" class="btn btn-danger-custom">
+                        <i class="fa-solid fa-trash me-2"></i>Delete Event
+                    </button>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('evt-start').addEventListener('change', function () {
+    const endEl = document.getElementById('evt-end');
+    if (endEl.value < this.value) {
+        const d = new Date(this.value);
+        d.setHours(d.getHours() + 1);
+        endEl.value = d.toISOString().slice(0, 16);
+    }
+});
+</script>
+{% endblock %}

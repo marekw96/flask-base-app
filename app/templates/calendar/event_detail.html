@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event.title }} - FlaskSecure{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+
+        {# Breadcrumb #}
+        <div class="mb-3 small text-secondary">
+            <a href="{{ url_for('calendar.list_calendars') }}" class="text-secondary">Calendars</a>
+            <i class="fa-solid fa-chevron-right mx-2" style="font-size:0.65rem;"></i>
+            <a href="{{ url_for('calendar.view_calendar', calendar_id=cal.id) }}" class="text-secondary">{{ cal.name }}</a>
+            <i class="fa-solid fa-chevron-right mx-2" style="font-size:0.65rem;"></i>
+            <span>{{ event.title }}</span>
+        </div>
+
+        <div class="card glass-card p-4 mb-4">
+            <div class="card-body">
+
+                {# Header #}
+                <div class="d-flex align-items-start justify-content-between gap-3 mb-4">
+                    <div>
+                        <h1 class="fw-bold mb-1" style="line-height:1.2;">
+                            {% if event.recurrence %}
+                                <i class="fa-solid fa-rotate me-2" style="color:{{ cal.color }}; font-size:1.2rem;" title="Recurring: {{ event.recurrence }}"></i>
+                            {% endif %}
+                            {{ event.title }}
+                        </h1>
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <span class="badge" style="background:{{ cal.color }}33; color:var(--text-primary); border:1px solid {{ cal.color }}66;">
+                                <i class="fa-solid fa-calendar me-1"></i>{{ cal.name }}
+                            </span>
+                            {% if event.recurrence %}
+                                <span class="badge bg-secondary">
+                                    <i class="fa-solid fa-rotate me-1"></i>{{ event.recurrence | capitalize }}
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if can_edit %}
+                    <div class="d-flex gap-2 flex-shrink-0">
+                        <a href="{{ url_for('calendar.edit_event', calendar_id=cal.id, event_id=event.id) }}"
+                           class="btn btn-primary-custom btn-sm">
+                            <i class="fa-solid fa-pen-to-square me-1"></i>Edit
+                        </a>
+                        <form method="POST"
+                              action="{{ url_for('calendar.delete_event', calendar_id=cal.id, event_id=event.id) }}"
+                              onsubmit="return confirm('Permanently delete this event?')">
+                            <button type="submit" class="btn btn-danger-custom btn-sm">
+                                <i class="fa-solid fa-trash me-1"></i>Delete
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <hr class="border-secondary my-3">
+
+                {# Time details #}
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6">
+                        <div class="detail-block">
+                            <div class="detail-label"><i class="fa-regular fa-clock me-1"></i>Start</div>
+                            <div class="detail-value">{{ event.start_datetime.strftime('%A, %B %-d, %Y') }}</div>
+                            <div class="text-secondary small">{{ event.start_datetime.strftime('%-H:%M') }}</div>
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="detail-block">
+                            <div class="detail-label"><i class="fa-regular fa-clock me-1"></i>End</div>
+                            <div class="detail-value">{{ event.end_datetime.strftime('%A, %B %-d, %Y') }}</div>
+                            <div class="text-secondary small">{{ event.end_datetime.strftime('%-H:%M') }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                {# Duration chip #}
+                {% set duration = event.end_datetime - event.start_datetime %}
+                {% set total_mins = (duration.seconds // 60) + (duration.days * 1440) %}
+                <div class="mb-4">
+                    <span class="badge" style="background:rgba(99,102,241,0.15); color:var(--text-primary); border:1px solid rgba(99,102,241,0.3); font-weight:500;">
+                        <i class="fa-solid fa-hourglass-half me-1"></i>
+                        {% if total_mins >= 1440 %}
+                            {{ (total_mins // 1440) }}d
+                            {% if total_mins % 1440 > 0 %} {{ (total_mins % 1440) // 60 }}h{% endif %}
+                        {% elif total_mins >= 60 %}
+                            {{ total_mins // 60 }}h{% if total_mins % 60 > 0 %} {{ total_mins % 60 }}m{% endif %}
+                        {% else %}
+                            {{ total_mins }}m
+                        {% endif %}
+                        duration
+                    </span>
+                </div>
+
+                {# Description #}
+                {% if event.description %}
+                <div class="mb-4">
+                    <h6 class="text-uppercase text-secondary fw-bold small mb-2">
+                        <i class="fa-solid fa-align-left me-1"></i>Description
+                    </h6>
+                    <div class="event-description-block">
+                        {{ event.description | nl2br | safe }}
+                    </div>
+                </div>
+                {% endif %}
+
+                {# Participants #}
+                <div>
+                    <h6 class="text-uppercase text-secondary fw-bold small mb-2">
+                        <i class="fa-solid fa-users me-1"></i>Participants
+                        <span class="badge bg-secondary ms-1">{{ event.participants | length }}</span>
+                    </h6>
+                    {% if event.participants %}
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for p in event.participants %}
+                        <span class="participant-chip">
+                            <span class="participant-avatar" style="background:{{ cal.color }}44;">
+                                {{ p.username[0].upper() }}
+                            </span>
+                            {{ p.username }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-secondary small mb-0">No participants added.</p>
+                    {% endif %}
+                </div>
+
+            </div>
+        </div>
+
+        {# Back link #}
+        <a href="{{ url_for('calendar.view_calendar', calendar_id=cal.id, date=event.start_datetime.strftime('%Y-%m-%d')) }}"
+           class="text-secondary small">
+            <i class="fa-solid fa-arrow-left me-1"></i>Back to Calendar
+        </a>
+
+    </div>
+</div>
+{% endblock %}
