@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard - FlaskSecure{% endblock %}
+{% block title %}Dashboard{% endblock %}
 
 {% block content %}
 <div class="row g-4">
@@ -8,32 +8,33 @@
     <div class="col-lg-4">
         <div class="card glass-card h-100 p-3">
             <div class="card-body d-flex flex-column align-items-center text-center">
-                <div class="rounded-circle p-3 bg-opacity-10 bg-primary mb-3" style="background-color: rgba(99, 102, 241, 0.1); width: 80px; height: 80px; display: flex; align-items: center; justify-content: center;">
+                <div class="rounded-circle p-3 bg-opacity-10 bg-primary mb-3"
+                    style="background-color: rgba(99, 102, 241, 0.1); width: 80px; height: 80px; display: flex; align-items: center; justify-content: center;">
                     <i class="fa-solid fa-user-gear fa-2x text-primary" style="color: #6366f1 !important;"></i>
                 </div>
                 <h3 class="fw-bold mb-1">{{ current_user.username }}</h3>
                 <p class="text-secondary mb-3">
                     {% if current_user.is_admin %}
-                        <span class="badge bg-danger">Administrator</span>
+                    <span class="badge bg-danger">Administrator</span>
                     {% else %}
-                        <span class="badge bg-primary">Normal User</span>
+                    <span class="badge bg-primary">Normal User</span>
                     {% endif %}
                 </p>
-                
+
                 <hr class="w-100 border-secondary">
-                
+
                 <div class="w-100 text-start">
                     <h6 class="text-uppercase text-secondary fw-bold small mb-3">Security & Permissions</h6>
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span>API Access:</span>
                         {% if current_user.can_use_tokens %}
-                            <span class="text-success fw-bold"><i class="fa-solid fa-circle-check"></i> Enabled</span>
+                        <span class="text-success fw-bold"><i class="fa-solid fa-circle-check"></i> Enabled</span>
                         {% else %}
-                            <span class="text-danger fw-bold"><i class="fa-solid fa-circle-xmark"></i> Disabled</span>
+                        <span class="text-danger fw-bold"><i class="fa-solid fa-circle-xmark"></i> Disabled</span>
                         {% endif %}
                     </div>
                 </div>
-                
+
                 <div class="mt-auto w-100">
                     <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline-light w-100 btn-sm py-2">
                         <i class="fa-solid fa-key me-2"></i>Change Password
@@ -46,12 +47,43 @@
     <!-- Dashboard Navigation Hub -->
     <div class="col-lg-8">
         <div class="row g-4">
+            <!-- Calendars -->
+            <div class="col-12">
+                <div class="card glass-card p-3 h-100">
+                    <div class="card-body d-flex flex-column h-100">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="rounded-circle p-3 bg-opacity-10 bg-info me-3"
+                                style="background-color: rgba(56, 189, 248, 0.1); width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fa-solid fa-calendar-days fa-2x text-info"
+                                    style="color: #38bdf8 !important;"></i>
+                            </div>
+                            <div>
+                                <h4 class="fw-bold mb-0">Calendars</h4>
+                                <span class="text-secondary small">Manage your calendars</span>
+                            </div>
+                        </div>
+                        <div class="mb-4 d-flex align-items-center">
+                            <div class="bg-dark bg-opacity-30 rounded px-3 py-2 border border-secondary"
+                                style="border-color: rgba(255,255,255,0.08) !important;">
+                                <span class="text-secondary small">Calendars:</span>
+                                <span class="fs-5 fw-bold text-success ms-2">{{ calendar_count }}</span>
+                            </div>
+                        </div>
+                        <div class="mt-auto">
+                            <a href="{{ url_for('calendar.list_calendars') }}" class="btn btn-primary-custom">
+                                <i class="fa-solid fa-list-check me-2"></i>View Calendars
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <!-- Login History Card -->
             <div class="col-12">
                 <div class="card glass-card p-3 h-100">
                     <div class="card-body d-flex flex-column h-100">
                         <div class="d-flex align-items-center mb-3">
-                            <div class="rounded-circle p-3 bg-opacity-10 bg-info me-3" style="background-color: rgba(56, 189, 248, 0.1); width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">
+                            <div class="rounded-circle p-3 bg-opacity-10 bg-info me-3"
+                                style="background-color: rgba(56, 189, 248, 0.1); width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">
                                 <i class="fa-solid fa-history fa-2x text-info" style="color: #38bdf8 !important;"></i>
                             </div>
                             <div>
@@ -59,7 +91,8 @@
                                 <span class="text-secondary small">Security Audit Log</span>
                             </div>
                         </div>
-                        <p class="text-secondary small mb-4">Monitor and audit the last 10 successful login attempts associated with your account, including timestamps and origin IP addresses.</p>
+                        <p class="text-secondary small mb-4">Monitor and audit the last 10 successful login attempts
+                            associated with your account, including timestamps and origin IP addresses.</p>
                         <div class="mt-auto">
                             <a href="{{ url_for('main.login_history') }}" class="btn btn-primary-custom">
                                 <i class="fa-solid fa-list-check me-2"></i>View Login History
@@ -74,7 +107,8 @@
                 <div class="card glass-card p-3 h-100">
                     <div class="card-body d-flex flex-column h-100">
                         <div class="d-flex align-items-center mb-3">
-                            <div class="rounded-circle p-3 bg-opacity-10 bg-success me-3" style="background-color: rgba(16, 185, 129, 0.1); width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">
+                            <div class="rounded-circle p-3 bg-opacity-10 bg-success me-3"
+                                style="background-color: rgba(16, 185, 129, 0.1); width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;">
                                 <i class="fa-solid fa-key fa-2x text-success" style="color: #10b981 !important;"></i>
                             </div>
                             <div>
@@ -82,25 +116,29 @@
                                 <span class="text-secondary small">API Keys Management</span>
                             </div>
                         </div>
-                        
+
                         {% if current_user.can_use_tokens %}
-                            <p class="text-secondary small mb-4">Generate and manage secure high-entropy API tokens to access our JSON API endpoints programmatically.</p>
-                            <div class="mb-4 d-flex align-items-center">
-                                <div class="bg-dark bg-opacity-30 rounded px-3 py-2 border border-secondary" style="border-color: rgba(255,255,255,0.08) !important;">
-                                    <span class="text-secondary small">Active Tokens:</span>
-                                    <span class="fs-5 fw-bold text-success ms-2">{{ token_count }}</span>
-                                </div>
+                        <p class="text-secondary small mb-4">Generate and manage secure high-entropy API tokens to
+                            access our JSON API endpoints programmatically.</p>
+                        <div class="mb-4 d-flex align-items-center">
+                            <div class="bg-dark bg-opacity-30 rounded px-3 py-2 border border-secondary"
+                                style="border-color: rgba(255,255,255,0.08) !important;">
+                                <span class="text-secondary small">Active Tokens:</span>
+                                <span class="fs-5 fw-bold text-success ms-2">{{ token_count }}</span>
                             </div>
-                            <div class="mt-auto">
-                                <a href="{{ url_for('main.manage_tokens') }}" class="btn btn-primary-custom">
-                                    <i class="fa-solid fa-gears me-2"></i>Manage API Tokens
-                                </a>
-                            </div>
+                        </div>
+                        <div class="mt-auto">
+                            <a href="{{ url_for('main.manage_tokens') }}" class="btn btn-primary-custom">
+                                <i class="fa-solid fa-gears me-2"></i>Manage API Tokens
+                            </a>
+                        </div>
                         {% else %}
-                            <p class="text-secondary small mb-4">Personal Access Token generation and access are currently disabled for your account.</p>
-                            <div class="alert alert-warning border-warning bg-opacity-10 bg-warning p-3 mb-0" role="alert">
-                                <i class="fa-solid fa-circle-info me-2"></i> Token access has been disabled by the administrator. Contact your administrator to request permissions.
-                            </div>
+                        <p class="text-secondary small mb-4">Personal Access Token generation and access are currently
+                            disabled for your account.</p>
+                        <div class="alert alert-warning border-warning bg-opacity-10 bg-warning p-3 mb-0" role="alert">
+                            <i class="fa-solid fa-circle-info me-2"></i> Token access has been disabled by the
+                            administrator. Contact your administrator to request permissions.
+                        </div>
                         {% endif %}
                     </div>
                 </div>

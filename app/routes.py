@@ -25,7 +25,7 @@ def get_client_ip():
 def login():
     if current_user.is_authenticated:
         return redirect(url_for('main.dashboard'))
-    
+
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
         password = request.form.get('password', '')
@@ -42,13 +42,13 @@ def login():
             # Perform Flask-Login session management
             login_user(user, remember=remember)
             flash(f"Welcome back, {user.username}!", "success")
-            
+
             # Flask-Login next page redirect handling
             next_page = request.args.get('next')
             return redirect(next_page or url_for('main.dashboard'))
-        
+
         flash("Invalid username or password.", "danger")
-    
+
     return render_template('login.html')
 
 
@@ -71,11 +71,11 @@ def change_password():
         if not current_user.check_password(current_password):
             flash("Current password is incorrect.", "danger")
             return redirect(url_for('auth.change_password'))
-        
+
         if new_password != confirm_password:
             flash("New password confirmation does not match.", "danger")
             return redirect(url_for('auth.change_password'))
-        
+
         if not new_password:
             flash("New password cannot be empty.", "danger")
             return redirect(url_for('auth.change_password'))
@@ -102,7 +102,9 @@ def index():
 def dashboard():
     # Fetch count of active API tokens
     token_count = current_user.api_tokens.count()
-    return render_template('dashboard.html', token_count=token_count)
+    # Fetch count of calendars for user
+    calendar_count = current_user.owned_calendars.count()
+    return render_template('dashboard.html', token_count=token_count, calendar_count=calendar_count)
 
 
 @main_bp.route('/dashboard/logins')
@@ -121,14 +123,14 @@ def manage_tokens():
     if not current_user.can_use_tokens:
         flash("You do not have permission to access API tokens.", "danger")
         return redirect(url_for('main.dashboard'))
-    
+
     # Fetch user's PAT tokens
     tokens = APIToken.query.filter_by(user_id=current_user.id)\
         .order_by(APIToken.created_at.desc()).all()
-    
+
     # Fetch raw token if it was just generated (one-time display)
     new_token_raw = session.pop('new_token', None)
-    
+
     return render_template('manage_tokens.html', tokens=tokens, new_token_raw=new_token_raw)
 
 
@@ -138,14 +140,14 @@ def generate_token():
     if not current_user.can_use_tokens:
         flash("You do not have permission to generate API tokens.", "danger")
         return redirect(url_for('main.dashboard'))
-    
+
     token_name = request.form.get('token_name', '').strip()
     if not token_name:
         flash("Token name is required.", "danger")
         return redirect(url_for('main.manage_tokens'))
-    
+
     raw_token, hashed_token = APIToken.generate_token_pair()
-    
+
     new_token = APIToken(
         user_id=current_user.id,
         name=token_name,
@@ -262,7 +264,7 @@ def api_get_logins(user):
     logs = LoginLog.query.filter_by(user_id=user.id)\
         .order_by(LoginLog.timestamp.desc())\
         .limit(10).all()
-    
+
     logs_data = []
     for log in logs:
         logs_data.append({
@@ -270,7 +272,7 @@ def api_get_logins(user):
             "ip_address": log.ip_address,
             "timestamp": log.timestamp.isoformat()
         })
-    
+
     return jsonify({
         "username": user.username,
         "login_logs": logs_data
