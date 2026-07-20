@@ -93,7 +93,7 @@ def change_password():
 @main_bp.route('/')
 def index():
     if current_user.is_authenticated:
-        return redirect(url_for('main.dashboard'))
+        return redirect(url_for('calendar.list_calendars'))
     return redirect(url_for('auth.login'))
 
 
