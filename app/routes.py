@@ -104,7 +104,10 @@ def dashboard():
     token_count = current_user.api_tokens.count()
     # Fetch count of calendars for user
     calendar_count = current_user.owned_calendars.count()
-    return render_template('dashboard.html', token_count=token_count, calendar_count=calendar_count)
+    shared_calendar_count = current_user.shared_calendars.count()
+    return render_template('dashboard.html', token_count=token_count,
+                                             calendar_count=calendar_count,
+                                             shared_calendar_count=shared_calendar_count)
 
 
 @main_bp.route('/dashboard/logins')

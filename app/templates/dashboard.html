@@ -68,6 +68,11 @@
                                 <span class="text-secondary small">Calendars:</span>
                                 <span class="fs-5 fw-bold text-success ms-2">{{ calendar_count }}</span>
                             </div>
+                            <div class="bg-dark bg-opacity-30 rounded px-3 py-2 border border-secondary"
+                                style="border-color: rgba(255,255,255,0.08) !important; margin-left: 10px;">
+                                <span class="text-secondary small">Shared calendars:</span>
+                                <span class="fs-5 fw-bold text-success ms-2">{{ shared_calendar_count }}</span>
+                            </div>
                         </div>
                         <div class="mt-auto">
                             <a href="{{ url_for('calendar.list_calendars') }}" class="btn btn-primary-custom">
