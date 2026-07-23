@@ -69,23 +69,36 @@
                     <i class="fa-solid fa-share-nodes me-2" style="color:#38bdf8;"></i>Share Calendar
                 </h5>
 
-                {% set shared_users = cal.shared_with.all() %}
-                {% if shared_users %}
+                {% if shared_users_data %}
                 <div class="mb-3">
                     <h6 class="text-secondary small text-uppercase fw-bold mb-2">Current Shared Users</h6>
                     <ul class="list-group list-group-flush">
-                        {% for u in shared_users %}
-                        <li class="list-group-item d-flex justify-content-between align-items-center"
+                        {% for data in shared_users_data %}
+                        {% set u = data.user %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2"
                             style="background:transparent; border-color:rgba(255,255,255,0.08); color:var(--text-primary);">
                             <span><i class="fa-solid fa-user me-2 text-secondary"></i>{{ u.username }}</span>
-                            <form method="POST"
-                                  action="{{ url_for('calendar.unshare_calendar', calendar_id=cal.id, user_id=u.id) }}"
-                                  style="display:inline;">
-                                <button type="submit" class="btn btn-sm btn-danger-custom py-1 px-2"
-                                        onclick="return confirm('Remove access for {{ u.username }}?')">
-                                    <i class="fa-solid fa-user-minus"></i>
-                                </button>
-                            </form>
+                            
+                            <div class="d-flex align-items-center gap-3">
+                                <!-- Permission Form -->
+                                <form method="POST" action="{{ url_for('calendar.update_share_permission', calendar_id=cal.id, user_id=u.id) }}" class="d-flex align-items-center m-0">
+                                    <div class="form-check form-switch me-2 mb-0">
+                                        <input class="form-check-input" type="checkbox" id="can-edit-{{ u.id }}" name="can_edit"
+                                               {% if data.can_edit %}checked{% endif %} onchange="this.form.submit()">
+                                        <label class="form-check-label small" for="can-edit-{{ u.id }}">Can Edit</label>
+                                    </div>
+                                </form>
+
+                                <!-- Unshare Form -->
+                                <form method="POST"
+                                      action="{{ url_for('calendar.unshare_calendar', calendar_id=cal.id, user_id=u.id) }}"
+                                      style="display:inline;" class="m-0">
+                                    <button type="submit" class="btn btn-sm btn-danger-custom py-1 px-2"
+                                            onclick="return confirm('Remove access for {{ u.username }}?')">
+                                        <i class="fa-solid fa-user-minus"></i>
+                                    </button>
+                                </form>
+                            </div>
                         </li>
                         {% endfor %}
                     </ul>
@@ -95,13 +108,17 @@
                 {% endif %}
 
                 <form method="POST" action="{{ url_for('calendar.share_calendar', calendar_id=cal.id) }}" id="share-form">
-                    <label for="share-username" class="form-label fw-semibold small">Add User by Username</label>
-                    <div class="input-group">
+                    <label for="share-username" class="form-label fw-semibold small">Add User</label>
+                    <div class="input-group mb-2">
                         <input type="text" id="share-username" name="username"
                                class="form-control form-control-custom" placeholder="username…" required>
                         <button type="submit" class="btn btn-primary-custom">
                             <i class="fa-solid fa-user-plus me-1"></i>Share
                         </button>
+                    </div>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="new-share-edit" name="can_edit">
+                        <label class="form-check-label small" for="new-share-edit">Allow user to edit events and calendar details</label>
                     </div>
                 </form>
             </div>

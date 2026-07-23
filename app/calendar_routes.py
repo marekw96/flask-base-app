@@ -243,6 +243,15 @@ def edit_calendar(calendar_id):
     if not cal.is_editable_by(current_user):
         abort(403)
 
+    # Get shared users and their can_edit status
+    from app.models import calendar_shares
+    shares = db.session.query(calendar_shares).filter_by(calendar_id=calendar_id).all()
+    shared_users_data = []
+    for s in shares:
+        u = User.query.get(s.user_id)
+        if u:
+            shared_users_data.append({'user': u, 'can_edit': s.can_edit})
+
     if request.method == 'POST':
         name = request.form.get('name', '').strip()
         description = request.form.get('description', '').strip()
@@ -261,7 +270,7 @@ def edit_calendar(calendar_id):
         flash('Calendar updated successfully.', 'success')
         return redirect(url_for('calendar.view_calendar', calendar_id=calendar_id))
 
-    return render_template('calendar/edit_calendar.html', cal=cal)
+    return render_template('calendar/edit_calendar.html', cal=cal, shared_users_data=shared_users_data)
 
 
 @calendar_bp.route('/calendars/<int:calendar_id>/delete', methods=['POST'])
@@ -291,6 +300,7 @@ def share_calendar(calendar_id):
         abort(403)
 
     username = request.form.get('username', '').strip()
+    can_edit = 'can_edit' in request.form
     user = User.query.filter_by(username=username).first()
     if not user:
         flash(f"User '{username}' not found.", 'danger')
@@ -304,9 +314,35 @@ def share_calendar(calendar_id):
         flash(f"Calendar is already shared with '{username}'.", 'warning')
         return redirect(url_for('calendar.edit_calendar', calendar_id=calendar_id))
 
-    cal.shared_with.append(user)
+    from app.models import calendar_shares
+    stmt = calendar_shares.insert().values(calendar_id=cal.id, user_id=user.id, can_edit=can_edit)
+    db.session.execute(stmt)
     db.session.commit()
     flash(f"Calendar shared with '{username}'.", 'success')
+    return redirect(url_for('calendar.edit_calendar', calendar_id=calendar_id))
+
+@calendar_bp.route('/calendars/<int:calendar_id>/share/<int:user_id>/update', methods=['POST'])
+@login_required
+def update_share_permission(calendar_id, user_id):
+    """Update a user's access to a shared calendar."""
+    cal = Calendar.query.get_or_404(calendar_id)
+    if not cal.is_editable_by(current_user):
+        abort(403)
+
+    user = User.query.get_or_404(user_id)
+    if not cal.shared_with.filter_by(id=user.id).first():
+        flash(f"'{user.username}' does not have access to this calendar.", 'warning')
+        return redirect(url_for('calendar.edit_calendar', calendar_id=calendar_id))
+
+    can_edit = 'can_edit' in request.form
+    from app.models import calendar_shares
+    stmt = calendar_shares.update().where(
+        calendar_shares.c.calendar_id == calendar_id,
+        calendar_shares.c.user_id == user_id
+    ).values(can_edit=can_edit)
+    db.session.execute(stmt)
+    db.session.commit()
+    flash(f"Permissions updated for '{user.username}'.", 'success')
     return redirect(url_for('calendar.edit_calendar', calendar_id=calendar_id))
 
 

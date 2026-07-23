@@ -24,6 +24,13 @@ calendar_shares = db.Table(
         db.ForeignKey('users.id', ondelete='CASCADE'),
         primary_key=True,
     ),
+    db.Column(
+        'can_edit',
+        db.Boolean,
+        default=False,
+        nullable=False,
+        server_default='0',
+    ),
 )
 
 # Registered users that are participants of an event
@@ -169,8 +176,19 @@ class Calendar(db.Model):
         return self.shared_with.filter_by(id=user.id).first() is not None
 
     def is_editable_by(self, user):
-        """Only the owner may mutate the calendar or its events."""
-        return user is not None and self.owner_id == user.id
+        """Only the owner and users with edit permissions may mutate the calendar or its events."""
+        if user is None:
+            return False
+        if self.owner_id == user.id:
+            return True
+        
+        share = db.session.query(calendar_shares).filter_by(
+            calendar_id=self.id, user_id=user.id
+        ).first()
+        if share and share.can_edit:
+            return True
+
+        return False
 
     def __repr__(self):
         return f'<Calendar id={self.id} name={self.name!r} owner_id={self.owner_id}>'
