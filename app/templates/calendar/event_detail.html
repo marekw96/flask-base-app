@@ -23,12 +23,12 @@
                     <div>
                         <h1 class="fw-bold mb-1" style="line-height:1.2;">
                             {% if event.recurrence %}
-                                <i class="fa-solid fa-rotate me-2" style="color:{{ cal.color }}; font-size:1.2rem;" title="Recurring: {{ event.recurrence }}"></i>
+                                <i class="fa-solid fa-rotate me-2" style="color:{{ event.color or cal.color }}; font-size:1.2rem;" title="Recurring: {{ event.recurrence }}"></i>
                             {% endif %}
                             {{ event.title }}
                         </h1>
                         <div class="d-flex flex-wrap gap-2 align-items-center">
-                            <span class="badge" style="background:{{ cal.color }}33; color:var(--text-primary); border:1px solid {{ cal.color }}66;">
+                            <span class="badge" style="background:{{ event.color or cal.color }}33; color:var(--text-primary); border:1px solid {{ event.color or cal.color }}66;">
                                 <i class="fa-solid fa-calendar me-1"></i>{{ cal.name }}
                             </span>
                             {% if event.recurrence %}
@@ -116,7 +116,7 @@
                     <div class="d-flex flex-wrap gap-2">
                         {% for p in event.participants %}
                         <span class="participant-chip">
-                            <span class="participant-avatar" style="background:{{ cal.color }}44;">
+                            <span class="participant-avatar" style="background:{{ event.color or cal.color }}44;">
                                 {{ p.username[0].upper() }}
                             </span>
                             {{ p.username }}

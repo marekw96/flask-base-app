@@ -231,6 +231,8 @@ class Event(db.Model):
         db.String(16), nullable=True
     )  # 'daily' | 'weekly' | 'monthly' | 'yearly' | None
 
+    color = db.Column(db.String(7), nullable=True)  # Hex colour, None to inherit from calendar
+
     created_at = db.Column(
         db.DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
     )
@@ -253,6 +255,7 @@ class Event(db.Model):
             'start_datetime': self.start_datetime.isoformat(),
             'end_datetime': self.end_datetime.isoformat(),
             'recurrence': self.recurrence,
+            'color': self.color,
             'participants': [
                 {'id': u.id, 'username': u.username} for u in self.participants
             ],

@@ -66,6 +66,16 @@
                                   rows="4">{{ event.description or '' }}</textarea>
                     </div>
 
+                    <div class="mb-3">
+                        <label for="evt-color" class="form-label fw-semibold">Event Colour</label>
+                        <div class="d-flex align-items-center gap-3">
+                            <input type="color" id="evt-color" name="color"
+                                   class="form-control form-control-color border-0 p-0 m-0 bg-transparent"
+                                   value="{{ event.color or cal.color }}" style="width: 3rem; height: 3rem; cursor: pointer;">
+                            <span class="text-secondary small">Optional. Defaults to calendar colour.</span>
+                        </div>
+                    </div>
+
                     <div class="mb-4">
                         <label class="form-label fw-semibold">Participants</label>
                         <small class="d-block text-secondary mb-2">Select registered users to invite as participants.</small>

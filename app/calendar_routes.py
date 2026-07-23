@@ -387,6 +387,7 @@ def new_event(calendar_id):
         start_raw = request.form.get('start_datetime', '')
         end_raw = request.form.get('end_datetime', '')
         recurrence = request.form.get('recurrence', '').strip() or None
+        color = request.form.get('color', '').strip() or None
         participant_ids = request.form.getlist('participants')  # list of user id strings
 
         errors = []
@@ -423,6 +424,7 @@ def new_event(calendar_id):
             start_datetime=start_dt,
             end_datetime=end_dt,
             recurrence=recurrence,
+            color=color,
         )
 
         # Resolve participant IDs to User objects
@@ -492,6 +494,7 @@ def edit_event(calendar_id, event_id):
         start_raw = request.form.get('start_datetime', '')
         end_raw = request.form.get('end_datetime', '')
         recurrence = request.form.get('recurrence', '').strip() or None
+        color = request.form.get('color', '').strip() or None
         participant_ids = request.form.getlist('participants')
 
         errors = []
@@ -530,6 +533,7 @@ def edit_event(calendar_id, event_id):
         event.start_datetime = start_dt
         event.end_datetime = end_dt
         event.recurrence = recurrence
+        event.color = color
 
         # Update participants
         event.participants.clear()
