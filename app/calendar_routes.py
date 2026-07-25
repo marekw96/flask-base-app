@@ -186,7 +186,7 @@ def view_calendar(calendar_id):
             week = []
             for day_offset in range(7):
                 d = grid_start + timedelta(days=week_num * 7 + day_offset)
-                day_events = [e for e in events if e.start_datetime.date() == d]
+                day_events = [e for e in events if e.start_datetime.date() <= d <= e.end_datetime.date()]
                 week.append({'date': d, 'events': day_events, 'in_month': d.month == ref.month})
             month_weeks.append(week)
 
@@ -195,7 +195,7 @@ def view_calendar(calendar_id):
     if view_mode == 'week':
         for i in range(7):
             d = start_d + timedelta(days=i)
-            day_events = [e for e in events if e.start_datetime.date() == d]
+            day_events = [e for e in events if e.start_datetime.date() <= d <= e.end_datetime.date()]
             week_days.append({'date': d, 'events': day_events})
 
     # Build activity summary: group by title, sum occurrences and total minutes

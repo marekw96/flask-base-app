@@ -113,7 +113,9 @@ MONTH VIEW
                     %}
                     {{ event.title }}
                     <div class="cal-week-event-time text-secondary">
-                        {{ event.start_datetime.strftime('%-H:%M') }}–{{ event.end_datetime.strftime('%-H:%M') }}
+                        {% set st = event.start_datetime.strftime('%-H:%M') if event.start_datetime.date() == cell.date else '0:00' %}
+                        {% set et = event.end_datetime.strftime('%-H:%M') if event.end_datetime.date() == cell.date else '23:59' %}
+                        {{ st }}–{{ et }}
                     </div>
                 </a>
                 {% endfor %}
@@ -154,7 +156,9 @@ WEEK VIEW
                         {{ event.title }}
                     </div>
                     <div class="cal-week-event-time text-secondary">
-                        {{ event.start_datetime.strftime('%-H:%M') }}–{{ event.end_datetime.strftime('%-H:%M') }}
+                        {% set st = event.start_datetime.strftime('%-H:%M') if event.start_datetime.date() == day_cell.date else '0:00' %}
+                        {% set et = event.end_datetime.strftime('%-H:%M') if event.end_datetime.date() == day_cell.date else '23:59' %}
+                        {{ st }}–{{ et }}
                     </div>
                 </a>
                 {% endfor %}
@@ -209,7 +213,9 @@ DAY VIEW
                 </div>
                 <div class="text-secondary small text-end text-nowrap">
                     <i class="fa-regular fa-clock me-1"></i>
-                    {{ event.start_datetime.strftime('%-H:%M') }} – {{ event.end_datetime.strftime('%-H:%M') }}
+                    {% set st = event.start_datetime.strftime('%-H:%M') if event.start_datetime.date() == ref else '0:00' %}
+                    {% set et = event.end_datetime.strftime('%-H:%M') if event.end_datetime.date() == ref else '23:59' %}
+                    {{ st }} – {{ et }}
                     {% if event.recurrence %}
                     <br><span class="badge bg-secondary mt-1">{{ event.recurrence }}</span>
                     {% endif %}
