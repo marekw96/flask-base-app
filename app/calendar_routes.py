@@ -384,8 +384,8 @@ def new_event(calendar_id):
     if request.method == 'POST':
         title = request.form.get('title', '').strip()
         description = request.form.get('description', '').strip()
-        start_raw = request.form.get('start_datetime', '')
-        end_raw = request.form.get('end_datetime', '')
+        start_raw_list = request.form.getlist('start_datetime')
+        end_raw_list = request.form.getlist('end_datetime')
         recurrence = request.form.get('recurrence', '').strip() or None
         color = request.form.get('color', '').strip() or None
         participant_ids = request.form.getlist('participants')  # list of user id strings
@@ -394,54 +394,71 @@ def new_event(calendar_id):
         if not title:
             errors.append('Event title is required.')
 
-        start_dt = end_dt = None
-        try:
-            start_dt = _parse_dt(start_raw)
-        except (ValueError, TypeError):
-            errors.append('Invalid start date/time.')
-        try:
-            end_dt = _parse_dt(end_raw)
-        except (ValueError, TypeError):
-            errors.append('Invalid end date/time.')
+        if not start_raw_list or not end_raw_list or len(start_raw_list) != len(end_raw_list):
+            errors.append('Invalid start or end date/time.')
 
-        if start_dt and end_dt and end_dt <= start_dt:
-            errors.append('End date/time must be after start date/time.')
+        parsed_times = []
+        if not errors:
+            for s_raw, e_raw in zip(start_raw_list, end_raw_list):
+                try:
+                    s_dt = _parse_dt(s_raw)
+                    e_dt = _parse_dt(e_raw)
+                    if e_dt <= s_dt:
+                        errors.append('End date/time must be after start date/time.')
+                    parsed_times.append((s_dt, e_dt))
+                except (ValueError, TypeError):
+                    errors.append('Invalid date/time format.')
 
         if recurrence and recurrence not in Event.RECURRENCE_CHOICES:
             errors.append(f"Invalid recurrence: '{recurrence}'.")
 
         if errors:
-            for err in errors:
+            # unique errors
+            for err in list(dict.fromkeys(errors)):
                 flash(err, 'danger')
             return redirect(
                 url_for('calendar.new_event', calendar_id=calendar_id)
             )
 
-        event = Event(
-            calendar_id=calendar_id,
-            title=title,
-            description=description or None,
-            start_datetime=start_dt,
-            end_datetime=end_dt,
-            recurrence=recurrence,
-            color=color,
-        )
-
-        # Resolve participant IDs to User objects
+        participants = []
         for pid in participant_ids:
             try:
                 u = User.query.get(int(pid))
                 if u:
-                    event.participants.append(u)
+                    participants.append(u)
             except (ValueError, TypeError):
                 pass
 
-        db.session.add(event)
+        first_event = None
+        all_created_events = []
+        for s_dt, e_dt in parsed_times:
+            event = Event(
+                calendar_id=calendar_id,
+                title=title,
+                description=description or None,
+                start_datetime=s_dt,
+                end_datetime=e_dt,
+                recurrence=recurrence,
+                color=color,
+            )
+            for p in participants:
+                event.participants.append(p)
+            db.session.add(event)
+            all_created_events.append(event)
+            if not first_event:
+                first_event = event
+
         db.session.commit()
-        flash(f"Event '{title}' created.", 'success')
-        return redirect(
-            url_for('calendar.event_detail', calendar_id=calendar_id, event_id=event.id)
-        )
+        flash(f"Event(s) '{title}' created.", 'success')
+        
+        if first_event:
+            url = url_for('calendar.event_detail', calendar_id=calendar_id, event_id=first_event.id)
+            if len(all_created_events) > 1:
+                bulk_ids = ",".join([str(e.id) for e in all_created_events])
+                url += f"?bulk_ids={bulk_ids}"
+            return redirect(url)
+        else:
+            return redirect(url_for('calendar.view_calendar', calendar_id=calendar_id))
 
     # Pre-fill date from query string (e.g. when clicking a day cell)
     prefill_date = request.args.get('date', date.today().strftime('%Y-%m-%d'))
@@ -466,11 +483,21 @@ def event_detail(calendar_id, event_id):
     event = Event.query.filter_by(id=event_id, calendar_id=calendar_id).first_or_404()
     can_edit = cal.is_editable_by(current_user)
 
+    bulk_ids_raw = request.args.get('bulk_ids')
+    bulk_events = []
+    if bulk_ids_raw:
+        try:
+            ids = [int(x) for x in bulk_ids_raw.split(',')]
+            bulk_events = Event.query.filter(Event.id.in_(ids), Event.calendar_id == calendar_id).order_by(Event.start_datetime).all()
+        except ValueError:
+            pass
+
     return render_template(
         'calendar/event_detail.html',
         cal=cal,
         event=event,
         can_edit=can_edit,
+        bulk_events=bulk_events,
     )
 
 

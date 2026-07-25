@@ -31,19 +31,31 @@
                                placeholder="Event title…" required>
                     </div>
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-sm-6">
-                            <label for="evt-start" class="form-label fw-semibold">Start <span class="text-danger">*</span></label>
-                            <input type="datetime-local" id="evt-start" name="start_datetime"
-                                   class="form-control form-control-custom"
-                                   value="{{ prefill_date }}T09:00" required>
+                    <div id="datetime-fields-container">
+                        <div class="row g-3 mb-3 datetime-row">
+                            <div class="col-sm-5">
+                                <label class="form-label fw-semibold">Start <span class="text-danger">*</span></label>
+                                <input type="datetime-local" name="start_datetime"
+                                       class="form-control form-control-custom evt-start"
+                                       value="{{ prefill_date }}T09:00" required>
+                            </div>
+                            <div class="col-sm-5">
+                                <label class="form-label fw-semibold">End <span class="text-danger">*</span></label>
+                                <input type="datetime-local" name="end_datetime"
+                                       class="form-control form-control-custom evt-end"
+                                       value="{{ prefill_date }}T10:00" required>
+                            </div>
+                            <div class="col-sm-2 d-flex align-items-end">
+                                <button type="button" class="btn btn-outline-danger remove-time-btn" style="display: none;">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
                         </div>
-                        <div class="col-sm-6">
-                            <label for="evt-end" class="form-label fw-semibold">End <span class="text-danger">*</span></label>
-                            <input type="datetime-local" id="evt-end" name="end_datetime"
-                                   class="form-control form-control-custom"
-                                   value="{{ prefill_date }}T10:00" required>
-                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <button type="button" id="add-time-btn" class="btn btn-outline-secondary btn-sm">
+                            <i class="fa-solid fa-plus me-1"></i>Add Another Time
+                        </button>
                     </div>
 
                     <div class="mb-3">
@@ -95,7 +107,7 @@
 
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-primary-custom flex-fill">
-                            <i class="fa-solid fa-plus me-2"></i>Create Event
+                            <i class="fa-solid fa-plus me-2"></i>Create Event(s)
                         </button>
                         <a href="{{ url_for('calendar.view_calendar', calendar_id=cal.id) }}"
                            class="btn btn-outline-light">Cancel</a>
@@ -110,15 +122,69 @@
 
 {% block scripts %}
 <script>
-/* Keep end >= start automatically */
-document.getElementById('evt-start').addEventListener('change', function () {
-    const endEl = document.getElementById('evt-end');
-    if (endEl.value < this.value) {
-        // Push end 1 hour forward
-        const d = new Date(this.value);
-        d.setHours(d.getHours() + 1);
-        endEl.value = d.toISOString().slice(0, 16);
+function attachAutoEndTime(startInput, endInput) {
+    startInput.addEventListener('change', function () {
+        if (endInput.value < this.value) {
+            const d = new Date(this.value);
+            d.setHours(d.getHours() + 1);
+            // fix timezone offset issue for datetime-local
+            const tzOffset = d.getTimezoneOffset() * 60000;
+            const localISOTime = (new Date(d.getTime() - tzOffset)).toISOString().slice(0, 16);
+            endInput.value = localISOTime;
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const container = document.getElementById('datetime-fields-container');
+    const addBtn = document.getElementById('add-time-btn');
+
+    // Attach to initial row
+    const initialRow = container.querySelector('.datetime-row');
+    const initStart = initialRow.querySelector('.evt-start');
+    const initEnd = initialRow.querySelector('.evt-end');
+    attachAutoEndTime(initStart, initEnd);
+
+    function updateRemoveButtons() {
+        const rows = container.querySelectorAll('.datetime-row');
+        rows.forEach((row, index) => {
+            const btn = row.querySelector('.remove-time-btn');
+            if (rows.length > 1) {
+                btn.style.display = 'block';
+            } else {
+                btn.style.display = 'none';
+            }
+        });
     }
+
+    addBtn.addEventListener('click', function() {
+        const newRow = initialRow.cloneNode(true);
+        // Clear values or keep them as prefill
+        const startInput = newRow.querySelector('.evt-start');
+        const endInput = newRow.querySelector('.evt-end');
+        
+        attachAutoEndTime(startInput, endInput);
+
+        const removeBtn = newRow.querySelector('.remove-time-btn');
+        removeBtn.addEventListener('click', function() {
+            newRow.remove();
+            updateRemoveButtons();
+        });
+
+        container.appendChild(newRow);
+        updateRemoveButtons();
+    });
+
+    // Handle remove for any existing buttons (though initial starts hidden)
+    container.addEventListener('click', function(e) {
+        if (e.target.closest('.remove-time-btn')) {
+            const row = e.target.closest('.datetime-row');
+            if (container.querySelectorAll('.datetime-row').length > 1) {
+                row.remove();
+                updateRemoveButtons();
+            }
+        }
+    });
 });
 </script>
 {% endblock %}
