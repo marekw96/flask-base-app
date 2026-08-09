@@ -33,11 +33,14 @@ from flask import (
     request,
     jsonify,
     abort,
+    send_file,
 )
 from flask_login import login_required, current_user
 from app.extensions import db
 from app.models import Calendar, Event, User
 from app.auth import token_required
+from io import BytesIO
+from PIL import Image, ImageDraw, ImageFont
 
 calendar_bp = Blueprint('calendar', __name__)
 api_calendar_bp = Blueprint('api_calendar', __name__)
@@ -680,3 +683,89 @@ def api_get_events(user, calendar_id):
         'calendar_name': cal.name,
         'events': [e.to_dict() for e in events],
     }), 200
+
+@api_calendar_bp.route('/api/calendars/<int:calendar_id>/image', methods=['GET'])
+@token_required
+def api_calendar_image(user, calendar_id):
+    """
+    GET /api/calendars/<calendar_id>/image
+    Returns an 840x400 black and white PNG image of the whole month calendar view.
+    Accepts ?date=YYYY-MM or ?date=YYYY-MM-DD to specify the month.
+    """
+    cal = Calendar.query.get_or_404(calendar_id)
+
+    if not cal.is_accessible_by(user):
+        return jsonify({'error': 'Access denied to this calendar.'}), 403
+
+    raw_date = request.args.get('date')
+    try:
+        if raw_date:
+            if len(raw_date) == 7:
+                ref_date = datetime.strptime(raw_date, '%Y-%m').date()
+            else:
+                ref_date = datetime.strptime(raw_date, '%Y-%m-%d').date()
+        else:
+            ref_date = date.today()
+    except ValueError:
+        ref_date = date.today()
+
+    start_d, end_d = _get_month_bounds(ref_date)
+    start_dt = datetime(start_d.year, start_d.month, start_d.day, 0, 0, 0)
+    end_dt = datetime(end_d.year, end_d.month, end_d.day, 23, 59, 59)
+
+    events = cal.events.filter(
+        Event.start_datetime <= end_dt,
+        Event.end_datetime >= start_dt,
+    ).order_by(Event.start_datetime).all()
+
+    img = Image.new('L', (840, 400), color=255)
+    draw = ImageDraw.Draw(img)
+    
+    try:
+        font = ImageFont.truetype("arial.ttf", 14)
+        title_font = ImageFont.truetype("arial.ttf", 20)
+    except IOError:
+        font = ImageFont.load_default()
+        title_font = ImageFont.load_default()
+
+    header_text = f"{cal.name} - {ref_date.strftime('%B %Y')}"
+    draw.text((10, 10), header_text, font=title_font, fill=0)
+
+    days_of_week = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    
+    col_w = 840 / 7
+    row_h = (400 - 40) / 7
+    
+    for i, day_name in enumerate(days_of_week):
+        x = i * col_w
+        y = 40
+        draw.rectangle([x, y, x + col_w, y + row_h], outline=0)
+        draw.text((x + 5, y + 5), day_name, font=font, fill=0)
+
+    grid_start = start_d - timedelta(days=start_d.weekday())
+    for row in range(6):
+        for col in range(7):
+            d = grid_start + timedelta(days=row * 7 + col)
+            x = col * col_w
+            y = 40 + (row + 1) * row_h
+            
+            draw.rectangle([x, y, x + col_w, y + row_h], outline=0)
+            
+            day_text = str(d.day)
+            if d.month != ref_date.month:
+                day_text = f"({day_text})"
+            draw.text((x + 5, y + 5), day_text, font=font, fill=0)
+
+            day_events = [e for e in events if e.start_datetime.date() <= d <= e.end_datetime.date()]
+            event_y = y + 25
+            for i, e in enumerate(day_events[:2]):
+                draw.text((x + 5, event_y), f"- {e.title[:12]}", font=font, fill=0)
+                event_y += 15
+            if len(day_events) > 2:
+                draw.text((x + 5, event_y), f"+{len(day_events)-2} more", font=font, fill=0)
+
+    img_io = BytesIO()
+    img.save(img_io, 'PNG')
+    img_io.seek(0)
+
+    return send_file(img_io, mimetype='image/png')
