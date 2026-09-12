@@ -453,7 +453,7 @@ def new_event(calendar_id):
 
         db.session.commit()
         flash(f"Event(s) '{title}' created.", 'success')
-        
+
         if first_event:
             url = url_for('calendar.event_detail', calendar_id=calendar_id, event_id=first_event.id)
             if len(all_created_events) > 1:
@@ -717,13 +717,17 @@ def api_calendar_image(user, calendar_id):
         Event.start_datetime <= end_dt,
         Event.end_datetime >= start_dt,
     ).order_by(Event.start_datetime).all()
+    IMAGE_WIDTH = 800
+    IMAGE_HEIGHT = 480
 
-    img = Image.new('L', (840, 400), color=255)
+    img = Image.new('L', (IMAGE_WIDTH, IMAGE_HEIGHT), color=255)
     draw = ImageDraw.Draw(img)
-    
+
     try:
-        font = ImageFont.truetype("arial.ttf", 14)
-        title_font = ImageFont.truetype("arial.ttf", 20)
+        import os
+        font_path = os.path.join(os.path.dirname(__file__), 'fonts', 'DejaVuSans.ttf')
+        font = ImageFont.truetype(font_path, 14)
+        title_font = ImageFont.truetype(font_path, 20)
     except IOError:
         font = ImageFont.load_default()
         title_font = ImageFont.load_default()
@@ -732,10 +736,10 @@ def api_calendar_image(user, calendar_id):
     draw.text((10, 10), header_text, font=title_font, fill=0)
 
     days_of_week = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-    
-    col_w = 840 / 7
-    row_h = (400 - 40) / 7
-    
+
+    col_w = IMAGE_WIDTH / 7
+    row_h = (IMAGE_HEIGHT - 40) / 7
+
     for i, day_name in enumerate(days_of_week):
         x = i * col_w
         y = 40
@@ -748,9 +752,9 @@ def api_calendar_image(user, calendar_id):
             d = grid_start + timedelta(days=row * 7 + col)
             x = col * col_w
             y = 40 + (row + 1) * row_h
-            
+
             draw.rectangle([x, y, x + col_w, y + row_h], outline=0)
-            
+
             day_text = str(d.day)
             if d.month != ref_date.month:
                 day_text = f"({day_text})"
